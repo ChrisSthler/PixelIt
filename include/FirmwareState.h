@@ -108,6 +108,15 @@ extern String SDAPin;
 extern String ldrDevice;
 extern unsigned long ldrPulldown;
 extern unsigned int ldrSmoothing;
+#include "LD2450.h"
+extern bool radarEnabled;
+extern String radarRXPin;
+extern uint32_t radarBaud;
+extern uint16_t radarHoldTime;
+extern uint16_t radarMaxDistance;
+extern uint16_t radarUpdateInterval;
+extern bool radarSleepOnAbsence;
+extern uint16_t radarSleepDelay;
 extern float batteryLevel;
 extern unsigned long batteryLevelPrevMillis;
 #ifndef MIN_BATTERY

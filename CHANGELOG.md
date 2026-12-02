@@ -2,6 +2,9 @@
 
 ### Unreleased
 
+-   (ChrisSthler) Add HLK-LD2450 mmWave presence radar support with `/api/radar`, MQTT, Home Assistant discovery and an optional display-off when nobody is present.
+-   (ChrisSthler) Show the LD2450 radar targets live in the WebUI and configure it under Sensors & Buttons.
+
 ### 3.2.0 (2026-12-01)
 
 -   (o0shojo0o) Keep ESP32 WebUI controls responsive while Liveview is active.

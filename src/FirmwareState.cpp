@@ -41,6 +41,16 @@ String ldrDevice = STR(DEFAULT_LDR);
 unsigned long ldrPulldown = 10000; // 10k pulldown-resistor
 unsigned int ldrSmoothing = 0;
 
+// LD2450 mmWave radar
+bool radarEnabled = false;
+String radarRXPin = STR(DEFAULT_PIN_RADARRX);
+uint32_t radarBaud = 256000;
+uint16_t radarHoldTime = 5;        // seconds presence is held after the last detection
+uint16_t radarMaxDistance = 0;     // mm, 0 = full sensor range
+uint16_t radarUpdateInterval = 2;  // seconds between MQTT position updates, 0 = state changes only
+bool radarSleepOnAbsence = false;
+uint16_t radarSleepDelay = 300;    // seconds without presence before the display sleeps
+
 // Battery stuff
 float batteryLevel = 0;
 unsigned long batteryLevelPrevMillis = 0;

@@ -321,6 +321,10 @@ String GetTelemetry()
     {
         sensors.add(TempSensorNames[tempSensor]);
     }
+    if (radarEnabled)
+    {
+        sensors.add("LD2450");
+    }
 
     String json;
     root.printTo(json);

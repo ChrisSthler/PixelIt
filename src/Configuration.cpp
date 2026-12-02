@@ -18,6 +18,50 @@ void SetPinConfig(JsonObject &json, String key, String &target)
     }
 }
 
+// LD2450 radar settings. Invalid values preserve the previous setting.
+// Changes to the serial port settings reopen the port without a restart.
+void SetRadarConfig(JsonObject &json)
+{
+    const bool wasEnabled = radarEnabled;
+    const String oldPin = radarRXPin;
+    const uint32_t oldBaud = radarBaud;
+
+    if (json["radarEnabled"].is<bool>())
+        radarEnabled = json["radarEnabled"].as<bool>();
+    SetPinConfig(json, "radarRXPin", radarRXPin);
+    if (json.containsKey("radarBaud"))
+    {
+        const uint32_t baud = json["radarBaud"].as<unsigned long>();
+        if (baud == 9600 || baud == 19200 || baud == 38400 || baud == 57600 ||
+            baud == 115200 || baud == 230400 || baud == 256000 || baud == 460800)
+            radarBaud = baud;
+        else
+            Log(F("SetConfig"), F("Invalid radarBaud; preserved previous value"));
+    }
+    const char *keys[] = {"radarHoldTime", "radarMaxDistance", "radarUpdateInterval", "radarSleepDelay"};
+    uint16_t *targets[] = {&radarHoldTime, &radarMaxDistance, &radarUpdateInterval, &radarSleepDelay};
+    const uint16_t maximum[] = {3600, 8000, 3600, 65535};
+    const uint16_t minimum[] = {0, 0, 0, 5};
+    for (uint8_t i = 0; i < 4; ++i)
+    {
+        if (!json.containsKey(keys[i])) continue;
+        const long value = json[keys[i]].as<long>();
+        if (value >= minimum[i] && value <= maximum[i])
+            *targets[i] = uint16_t(value);
+        else
+            Log(F("SetConfig"), String("Invalid ") + keys[i] + "; preserved previous value");
+    }
+    if (json["radarSleepOnAbsence"].is<bool>())
+        radarSleepOnAbsence = json["radarSleepOnAbsence"].as<bool>();
+
+    if (wasEnabled != radarEnabled || oldPin != radarRXPin || oldBaud != radarBaud)
+    {
+        RequestRadarRestart();
+        RequestHADiscovery();
+    }
+    RequestRadarState();
+}
+
 void SaveConfig()
 {
     // save the custom parameters to FS
@@ -88,6 +132,14 @@ void SaveConfig()
     json["onewirePin"] = onewirePin;
     json["SCLPin"] = SCLPin;
     json["SDAPin"] = SDAPin;
+    json["radarEnabled"] = radarEnabled;
+    json["radarRXPin"] = radarRXPin;
+    json["radarBaud"] = radarBaud;
+    json["radarHoldTime"] = radarHoldTime;
+    json["radarMaxDistance"] = radarMaxDistance;
+    json["radarUpdateInterval"] = radarUpdateInterval;
+    json["radarSleepOnAbsence"] = radarSleepOnAbsence;
+    json["radarSleepDelay"] = radarSleepDelay;
     for (uint b = 0; b < 3; b++)
     {
         json["btn" + String(b) + "Pin"] = btnPin[b];
@@ -448,6 +500,8 @@ void SetConfigVariables(JsonObject &json)
     SetPinConfig(json, "onewirePin", onewirePin);
     SetPinConfig(json, "SCLPin", SCLPin);
     SetPinConfig(json, "SDAPin", SDAPin);
+
+    SetRadarConfig(json);
 
     for (uint b = 0; b < 3; b++)
     {

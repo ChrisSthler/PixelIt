@@ -24,6 +24,7 @@ String GetSensor(){++builds;return "3";}
 String GetConfig(){++builds;return "4";}
 String GetButtons(){++builds;return "5";}
 String GetTelemetry(){++builds;return "6";}
+String GetRadar(){++builds;return "7";}
 struct {
  bool clientIsConnected(uint8_t n){return online[n];}
  bool sendTXT(uint8_t n,const char *p,size_t size){
@@ -39,23 +40,23 @@ int main(){
  // A full viewer must not block another; never build while its bytes remain.
  ServiceSocketInitialState();assert(builds==2&&messages[1].size()==1);
  ServiceSocketInitialState();assert(builds==2);
- for(int stage=2;stage<=6;++stage){
+ for(int stage=2;stage<=7;++stage){
   for(int n=0;n<2;++n)socketOutput[n].consume(socketOutput[n].size());
   ServiceSocketInitialState();
  }
  assert(socketOutput[0].initialStep==0&&socketOutput[1].initialStep==0);
- assert(messages[0]==messages[1]&&messages[0].size()==6&&builds==12);
- assert(messages[0][0]=="{\"sysinfo\":1}"&&messages[0][3]=="{\"config\":4}"&&messages[0][5]=="{\"telemetry\":6}");
+ assert(messages[0]==messages[1]&&messages[0].size()==7&&builds==14);
+ assert(messages[0][0]=="{\"sysinfo\":1}"&&messages[0][3]=="{\"config\":4}"&&messages[0][5]=="{\"telemetry\":6}"&&messages[0][6]=="{\"radar\":7}");
  socketOutput[2].initialStep=1;online[2]=false;
- ServiceSocketInitialState();assert(builds==12);
- online[2]=true;socketOutput[2].failed=true;ServiceSocketInitialState();assert(builds==12);
+ ServiceSocketInitialState();assert(builds==14);
+ online[2]=true;socketOutput[2].failed=true;ServiceSocketInitialState();assert(builds==14);
  socketOutput[2].reset();socketOutput[2].initialStep=1;reject=true;
  ServiceSocketInitialState();assert(socketOutput[2].initialStep==1);
  reject=false;ServiceSocketInitialState();assert(socketOutput[2].initialStep==2);
  // Disconnect cancels remaining startup state, even before any bytes were sent.
  socketOutput[2].reset();ServiceSocketInitialState();assert(socketOutput[2].initialStep==0);
 
- // Ready clients receive all six messages in one pass, with frame service
+ // Ready clients receive all seven messages in one pass, with frame service
  // between messages and a global budget across simultaneous reconnects.
  const auto expected=messages[0];
  for(int n=0;n<2;++n) {
@@ -68,10 +69,10 @@ int main(){
  ServiceSocketInitialState();
  assert(messages[0]==expected && socketOutput[0].initialStep==0);
  assert(messages[1].empty() && socketOutput[1].initialStep==1);
- assert(renderServices==previousServices+6);
+ assert(renderServices==previousServices+7);
  ServiceSocketInitialState();
  assert(messages[1]==expected && socketOutput[1].initialStep==0);
- assert(renderServices==previousServices+12);
+ assert(renderServices==previousServices+14);
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

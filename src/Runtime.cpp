@@ -290,6 +290,7 @@ void setup()
     server.on(F("/api/dhtsensor"), HTTP_GET, HandleGetDHTSensor); // Legacy
     server.on(F("/api/sensor"), HTTP_GET, HandleGetSensor);
     server.on(F("/api/buttons"), HTTP_GET, HandleGetButtons);
+    server.on(F("/api/radar"), HTTP_GET, HandleGetRadar);
     server.on(F("/api/matrixinfo"), HTTP_GET, HandleGetMatrixInfo);
     server.on(F("/api/animationinfo"), HTTP_GET, HandleGetAnimationInfo);
     // server.on(F("/api/soundinfo"), HTTP_GET, HandleGetSoundInfo);
@@ -559,6 +560,12 @@ void loop()
     }
 
     ServiceButtons();
+
+    {
+        const unsigned long started = millis();
+        ServiceRadar();
+        RecordAnimationWork("Radar", started);
+    }
 
     // Clock Auto Fallback
     if (!sleepMode && ((clockAutoFallbackActive && !clockAktiv && !ScreenTransitionActive() && millis() - lastScreenMessageMillis >= (clockAutoFallbackTime * 1000)) || forceClock))

@@ -81,6 +81,9 @@ program = r'''
 using uint = unsigned int;
 std::string mqttDeviceTopic="device/", mqttMasterTopic="master/", deviceID="PixelIt-test", hostname="Test device";
 bool includePrereleases=false;
+bool radarEnabled=true;
+unsigned radarStateRequests=0;
+void RequestRadarState() { ++radarStateRequests; }
 bool mqttUseDeviceTopic=false, mqttHAdiscoverable=true, animateBMPAktivLoop=false;
 bool btnEnabled[3]={true,true,true}, btnLastPublishState[3]={false,true,false};
 const char *btnLogNames[3]={"Left","Middle","Right"};
@@ -113,22 +116,29 @@ void run() {
 }
 int main() {
  RequestHADiscovery(); run();
- assert(messages.size()==38);
- assert(messages[32].topic=="device/matrixinfo");
- assert(messages[33].topic=="device/sensor");
- assert(messages[34].topic=="device/luxsensor");
+ assert(messages.size()==43);
+ assert(messages[37].topic=="device/matrixinfo");
+ assert(messages[38].topic=="device/sensor");
+ assert(messages[39].topic=="device/luxsensor");
+ assert(radarStateRequests==1); // radar state follows its discovery configs
  for (const auto &m:messages) std::cout<<m.topic<<"\t"<<m.payload<<"\n";
  // Clean up every entity when discovery is disabled, retaining initial states.
  mqttHAdiscoverable=false; messages.clear(); RequestHADiscovery(); run();
- assert(messages.size()==38);
- for(int i=0;i<32;i++) assert(messages[i].payload.empty());
- assert(messages[32].topic=="master/matrixinfo");
+ assert(messages.size()==43);
+ for(int i=0;i<37;i++) assert(messages[i].payload.empty());
+ assert(messages[37].topic=="master/matrixinfo");
  mqttHAdiscoverable=true; mqttUseDeviceTopic=true; messages.clear();
  tempSensor=TempSensor_BMP280; btnEnabled[1]=false;
  RequestHADiscovery(); run();
  assert(messages[1].payload.empty()); // no humidity on BMP280
  assert(messages[3].payload.empty()); // no gas on BMP280
  assert(messages[28].payload.empty() && messages[29].payload.empty());
+ for(int i=32;i<37;i++) assert(!messages[i].payload.empty());
+ // Radar entities are removed while no radar is configured.
+ radarEnabled=false; messages.clear(); RequestHADiscovery(); run();
+ for(int i=32;i<37;i++) assert(messages[i].payload.empty());
+ assert(!messages[31].payload.empty());
+ radarEnabled=true;
  DynamicJsonBuffer buffer;
  JsonObject &config=buffer.parseObject(messages[14].payload);
  assert(config["availability_topic"]=="device/state");
@@ -158,7 +168,14 @@ for line in output.splitlines():
             if key in config:
                 assert config[key].startswith('device/'), (topic, key, config[key])
         configs[config['unique_id'].removeprefix('PixelIt-test')] = config
-assert len(configs) == 32
+assert len(configs) == 37
+assert configs['RadarPresence']['device_class'] == 'occupancy'
+assert configs['RadarPresence']['state_topic'] == 'device/radar'
+assert configs['RadarMotion']['device_class'] == 'motion'
+assert configs['RadarDistance']['unit_of_measurement'] == 'mm'
+assert configs['RadarTargets']['value_template'] == '{{ value_json.targetCount }}'
+assert configs['RadarSleepOnAbsence']['command_topic'] == 'device/setConfig'
+assert json.loads(configs['RadarSleepOnAbsence']['payload_on']) == {'radarSleepOnAbsence': True}
 assert configs['Humidity']['unique_id'] == 'PixelIt-testHumidity'
 assert 'device_class' not in configs['VOC']
 for identifier in ('AutoBrightness', 'ClockAutoFallback'):

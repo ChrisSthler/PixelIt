@@ -32,6 +32,11 @@ information, the device offers:
 | Free memory | Available heap in bytes |
 | Restart reason | Firmware-reported reset reason |
 | Button event (per enabled button) | `press`, `release`, `single_press`, `double_press`, `long_press` |
+| Presence (LD2450) | Occupancy from the mmWave radar, held for the configured hold time |
+| Motion (LD2450) | On while a detected person is moving |
+| Radar targets (LD2450) | Number of detected people (0–3) |
+| Radar distance (LD2450) | Distance of the nearest person in mm |
+| Display off when nobody is present (LD2450) | Switch the matrix off after the configured absence delay and back on when someone is detected |
 
 Uptime, free memory and restart reason are diagnostic entities, initially disabled.
 Enable them in the device's entity list when needed. Clock settings are persisted;

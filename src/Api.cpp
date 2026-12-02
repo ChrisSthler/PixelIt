@@ -540,6 +540,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length)
         SendWebSocketJson(num, "{\"config\":" + GetConfig() + "}");
         SendWebSocketJson(num, "{\"buttons\":" + GetButtons() + "}");
         SendWebSocketJson(num, "{\"telemetry\":" + GetTelemetry() + "}");
+        SendWebSocketJson(num, "{\"radar\":" + GetRadar() + "}");
 #endif
         break;
     }

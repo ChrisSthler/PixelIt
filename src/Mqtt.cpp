@@ -181,7 +181,10 @@ const HASensor haSensors[] = {
 };
 const uint8_t haSensorCount = sizeof(haSensors) / sizeof(haSensors[0]);
 const uint8_t haControlCount = 12;
-const uint8_t haConfigCount = haSensorCount + haControlCount + 6;
+const uint8_t haButtonConfigCount = 6;
+const uint8_t haRadarCount = 5;
+const uint8_t haConfigCount = haSensorCount + haControlCount + haButtonConfigCount + haRadarCount;
+const uint8_t haStateCount = 7;
 
 // Build and send only one entity at a time. Keep the established discovery
 // topics and unique IDs so existing HA entity customizations survive upgrades.
@@ -350,7 +353,7 @@ void PublishHAConfig(uint8_t step)
                 : "https://github.com/pixelit-project/PixelIt/releases/latest";
         }
     }
-    else
+    else if (step < haSensorCount + haControlCount + haButtonConfigCount)
     {
         const uint8_t button = (step - haSensorCount - haControlCount) / 2;
         const bool event = (step - haSensorCount - haControlCount) % 2;
@@ -370,6 +373,55 @@ void PublishHAConfig(uint8_t step)
         {
             root["payload_on"] = "true";
             root["payload_off"] = "false";
+        }
+    }
+    else
+    {
+        // LD2450 mmWave radar
+        const uint8_t radar = step - haSensorCount - haControlCount - haButtonConfigCount;
+        enabled &= radarEnabled;
+        root["state_topic"] = base + "radar";
+        if (radar == 0 || radar == 1)
+        {
+            component = "binary_sensor";
+            id = radar == 0 ? "RadarPresence" : "RadarMotion";
+            name = radar == 0 ? "Presence" : "Motion";
+            root["device_class"] = radar == 0 ? "occupancy" : "motion";
+            root["value_template"] = radar == 0 ? F("{{ 'ON' if value_json.presence else 'OFF' }}")
+                                                : F("{{ 'ON' if value_json.moving else 'OFF' }}");
+            root["payload_on"] = "ON";
+            root["payload_off"] = "OFF";
+        }
+        else if (radar == 2 || radar == 3)
+        {
+            component = "sensor";
+            id = radar == 2 ? "RadarTargets" : "RadarDistance";
+            name = radar == 2 ? "Radar targets" : "Radar distance";
+            root["value_template"] = radar == 2 ? F("{{ value_json.targetCount }}") : F("{{ value_json.distance }}");
+            root["state_class"] = "measurement";
+            if (radar == 2)
+            {
+                root["icon"] = "mdi:account-multiple";
+            }
+            else
+            {
+                root["device_class"] = "distance";
+                root["unit_of_measurement"] = "mm";
+            }
+        }
+        else
+        {
+            component = "switch";
+            id = "RadarSleepOnAbsence";
+            name = "Display off when nobody is present";
+            root["command_topic"] = base + "setConfig";
+            root["value_template"] = F("{{ 'ON' if value_json.sleepOnAbsence else 'OFF' }}");
+            root["payload_on"] = "{\"radarSleepOnAbsence\":true}";
+            root["payload_off"] = "{\"radarSleepOnAbsence\":false}";
+            root["state_on"] = "ON";
+            root["state_off"] = "OFF";
+            root["icon"] = "mdi:motion-sensor";
+            root["entity_category"] = "config";
         }
     }
     const String topic = "homeassistant/" + component + "/" + deviceID + "/" + deviceID + id + "/config";
@@ -434,9 +486,10 @@ void ServiceHADiscovery()
         if (state == 0) PublishMqtt((base + "matrixinfo").c_str(), GetMatrixInfo().c_str(), true);
         else if (state == 1) PublishMqtt((base + "sensor").c_str(), GetSensor().c_str(), true);
         else if (state == 2) PublishMqtt((base + "luxsensor").c_str(), GetLuxSensor().c_str(), true);
+        else if (state == 6) RequestRadarState();
         else if (btnEnabled[state - 3]) PublishMqtt((base + "buttons/button" + String(state - 3)).c_str(), btnLastPublishState[state - 3] ? "true" : "false", true);
     }
-    if (++haDiscoveryStep >= haConfigCount + 6) haDiscoveryPending = false;
+    if (++haDiscoveryStep >= haConfigCount + haStateCount) haDiscoveryPending = false;
 }
 
 void QueueMqttConfig(JsonObject &config)

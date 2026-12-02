@@ -45,6 +45,7 @@ and ESP32 generic, D1 mini32 and Ulanzi TC001. Choose the image for your exact b
 - **WebUI:** device settings, live preview, icon gallery, bitmap and animation editor, configuration backup and firmware updates.
 - **HTTP, MQTT and WebSocket:** send screens, text, bitmaps and animations through the [JSON API](https://pixelit-project.github.io/api.html).
 - **Home Assistant:** use the [custom integration](https://pixelit-project.github.io/homeassistant.html#pixelit-custom-integration) for direct WebSocket control, playlists and a liveview card, or enable firmware MQTT discovery for display, text, clock, sensor and button entities. See the [MQTT discovery reference](docs/home-assistant.md) for setup and topic details.
+- **Presence radar:** an optional HLK-LD2450 mmWave sensor reports presence, motion and positions via HTTP, WebSocket, MQTT and Home Assistant, and can switch the display off when nobody is present. See [LD2450 radar](docs/ld2450.md).
 - **Node-RED:** build display flows with [node-red-contrib-pixelit](https://flows.nodered.org/node/node-red-contrib-pixelit).
 - **ioBroker:** connect through the [PixelIt adapter](https://pixelit-project.github.io/iobroker.html).
 
